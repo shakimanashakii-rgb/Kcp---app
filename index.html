@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Код Крипто Банк</title>
+<style>
+  /* ===== Design tokens (Light = ref#1, Dark = ref#2) ===== */
+  :root{
+    /* Light palette — белый + зелёный акцент */
+    --bg:#ffffff;                /* base */
+    --fg:#0b1115;                /* primary text */
+    --muted:#6b7a89;             /* secondary text */
+    --card:#f6f7f9;              /* cards */
+    --border:rgba(0,0,0,.08);
+    --accent:#22c55e;            /* emerald green */
+    --accent-contrast:#053618;   /* text on light-accent chips */
+    --danger:#ef4444;
+
+    --tap:48px;                  /* min touch target */
+    --r-lg:16px; --r-md:12px; --r-sm:10px;
+    --shadow:0 8px 26px rgba(0,0,0,.08);
+    --font: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, "Noto Sans";
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --h1:34px; --h2:22px; --body:16px; --small:13px;
+    --line:1.35;
+  }
+  [data-theme="dark"]{
+    /* Dark palette — графит + неоново-зелёный */
+    --bg:#0a1210;                /* deep green-black */
+    --fg:#e9f5ef;                /* high contrast */
+    --muted:#9fb3aa;
+    --card:#0f1916;
+    --border:rgba(255,255,255,.08);
+    --accent:#00ff84;            /* neon mint */
+    --accent-contrast:#062e1a;
+    --danger:#ff6464;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:var(--font); font-size:var(--body); line-height:var(--line);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .app{height:100dvh; max-width:560px; margin:0 auto; display:flex; flex-direction:column}
+
+  /* Header */
+  header{
+    height:56px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; position:sticky; top:0; z-index:10;
+    background:color-mix(in oklab, var(--bg) 92%, transparent);
+    backdrop-filter:saturate(1.2) blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px}
+  .badge{height:28px; padding:0 10px; display:grid; place-items:center;
+    font-size:12px; border-radius:999px; background:var(--accent); color:var(--accent-contrast);}
+
+  /* Theme switch */
+  .seg{display:flex; gap:8px}
+  .seg button{
+    min-width:44px; height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--border);
+    background:var(--card); color:var(--fg); cursor:pointer; font-weight:600;
+  }
+  .seg button[aria-pressed="true"]{background:var(--accent); color:#003a1d; border-color:transparent}
+
+  main{flex:1; overflow:auto; padding:20px 16px 24px}
+
+  /* Cards */
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--r-lg);
+    padding:20px; box-shadow:var(--shadow);
+  }
+  .row{display:flex; gap:12px; align-items:center}
+  .row.between{justify-content:space-between}
+  .muted{color:var(--muted)}
+  .h1{font-size:var(--h1); font-weight:900; letter-spacing:.2px}
+  .h2{font-size:var(--h2); font-weight:800}
+  .small{font-size:var(--small)}
+  .pill{padding:6px 10px; border-radius:999px; border:1px solid var(--border); font-weight:700}
+  .pill.pos{color:#0f5132; background:color-mix(in oklab, var(--accent) 18%, transparent); border-color:transparent}
+  [data-theme="dark"] .pill.pos{color:#0aff8b}
+  .btn{
+    min-height:var(--tap); padding:0 18px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg); color:var(--fg); font-weight:700; cursor:pointer;
+  }
+  .btn.primary{background:var(--accent); color:#002d18; border-color:transparent}
+  .btn.ghost{background:transparent}
+
+  /* List cells */
+  .list{display:flex; flex-direction:column; gap:10px}
+  .cell{
+    padding:14px 12px; border-radius:14px; border:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    background:transparent;
+  }
+  .token{width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+    font-weight:900; border:1px solid var(--border);}
+
+  /* Tabs */
+  nav{
+    height:60px; display:grid; grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--border);
+    background:color-mix(in oklab, var(--bg) 92%, transparent);
+    position:sticky; bottom:0;
+  }
+  nav button{
+    height:100%; border:0; background:none; color:var(--muted); font:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:600;
+  }
+  nav button[aria-current="page"]{color:var(--fg); font-weight:800}
+
+  /* FAB */
+  .fab{
+    position:fixed; right:16px; bottom:90px; width:60px; height:60px; border-radius:50%;
+    background:var(--accent); color:#002d18; border:0; font-size:24px; cursor:pointer; box-shadow:var(--shadow)
+  }
+
+  /* Inputs */
+  label{font-size:12px; color:var(--muted); margin:6px 0; display:block}
+  input,select{
+    height:48px; width:100%; padding:0 12px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg); color:var(--fg); font-size:16px;
+  }
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .stack{display:flex; flex-direction:column; gap:12px}
+  .hint{font-size:12px; color:var(--muted)}
+
+  /* Chart */
+  canvas#chart{width:100%; height:180px; display:block}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-theme="light">
+  <header>
+    <div class="brand">
+      <span class="badge">KCB</span>
+      <span>Код Крипто Банк</span>
+    </div>
+    <div class="seg">
+      <button id="tAuto"  aria-pressed="true">Авто</button>
+      <button id="tLight" aria-pressed="false">Свет</button>
+      <button id="tDark"  aria-pressed="false">Тьма</button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <button class="fab" id="fab" title="Отправить">↗</button>
+
+  <nav>
+    <button data-tab="home" aria-current="page">🏠<span>Home</span></button>
+    <button data-tab="wallets">💼<span>Wallets</span></button>
+    <button data-tab="activity">📜<span>Activity</span></button>
+    <button data-tab="settings">⚙️<span>Settings</span></button>
+  </nav>
+</div>
+
+<script>
+/* ===== Telegram theme auto ===== */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const app = document.getElementById('app');
+const pref = { theme:'auto', tab:'home', pinSet:false };
+
+function applyTheme(mode, forced){
+  pref.theme = mode;
+  setPressed(mode);
+  if(mode==='auto'){
+    const m = tg ? (tg.colorScheme==='dark') : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setThemeDom(m?'dark':'light');
+  } else setThemeDom(mode);
+}
+function setThemeDom(mode){ app.setAttribute('data-theme', mode==='dark'?'dark':'light'); }
+
+function setPressed(mode){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  (mode==='auto'?tAuto:mode==='light'?tLight:tDark).setAttribute('aria-pressed','true');
+}
+
+/* ===== Fake data ===== */
+const state = {
+  balanceUsd: 5476.25,
+  delta24h: +3.94,
+  assets: [
+    {sym:'BTC', name:'Bitcoin', amt:0.73, usd:55640.0},
+    {sym:'ETH', name:'Ethereum', amt:8.1,  usd:24835.64},
+    {sym:'USDT',name:'Tether',   amt:5200, usd:5200.00}
+  ],
+  activity: [
+    {id:'A102', t:'Buy',  sym:'BTC',    amt:'+0.73', note:'+3.94%', time:'Сегодня, 11:10'},
+    {id:'A101', t:'Sell', sym:'USDT',   amt:'-250',  note:'',       time:'Вчера, 18:40'},
+  ],
+  addresses: {
+    BTC:'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
+    ETH:'0xABc7B0b8A3F2dD8c0F7F12d3B0eE9b20fF00F123',
+    USDT:'TG5f...X9p'
+  }
+};
+
+/* ===== Rendering ===== */
+const view = document.getElementById('view');
+const navButtons = [...document.querySelectorAll('nav button')];
+navButtons.forEach(b=>b.addEventListener('click',()=>{navButtons.forEach(x=>x.removeAttribute('aria-current')); b.setAttribute('aria-current','page'); pref.tab=b.dataset.tab; render();}));
+document.getElementById('fab').addEventListener('click',()=>openSendFlow());
+
+function render(){
+  ({home:renderHome, wallets:renderWallets, activity:renderActivity, settings:renderSettings})[pref.tab]();
+  document.getElementById('fab').style.display = (pref.tab==='settings'||pref.tab==='activity')?'none':'block';
+}
+
+function renderHome(){
+  view.innerHTML = `
+    <section class="card">
+      <div class="row between">
+        <div>
+          <div class="muted">Портфель</div>
+          <div class="h1">$${fmt(state.balanceUsd)}</div>
+        </div>
+        <span class="pill pos">+${state.delta24h}%</span>
+      </div>
+
+      <div style="margin-top:14px">
+        <canvas id="chart" width="600" height="220" aria-label="График баланса за день"></canvas>
+      </div>
+
+      <div class="row" style="gap:10px; margin-top:14px">
+        <button class="btn primary" onclick="openSendFlow()">Отправить</button>
+        <button class="btn" onclick="openReceiveFlow()">Получить</button>
+        <button class="btn ghost" onclick="openKyc()">KYC</button>
+      </div>
+
+      <div style="margin-top:16px" class="muted">Мой кошелёк</div>
+      <div class="list" style="margin-top:8px">
+        ${state.assets.map(a=>`
+          <div class="cell" role="button" onclick="openWallet('${a.sym}')">
+            <div class="row">
+              <div class="token" style="background:color-mix(in oklab, var(--accent) 14%, transparent)">${a.sym[0]}</div>
+              <div>
+                <div><b>${a.sym}</b> · ${a.name}</div>
+                <div class="muted small">${a.amt} ${a.sym}</div>
+              </div>
+            </div>
+            <div class="row" style="gap:10px">
+              <b>$${fmt(a.usd)}</b>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section style="margin-top:18px" class="card">
+      <div class="row between">
+        <div class="h2">Транзакции</div>
+        <span class="small muted">See all</span>
+      </div>
+      <div class="list" style="margin-top:10px">
+        ${state.activity.map(it=>activityCell(it)).join('')}
+      </div>
+    </section>
+  `;
+
+  drawChart(); // green line with accent color
+}
+
+function renderWallets(){
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Кошельки</div>
+      <div class="list" style="margin-top:10px">
+        ${state.assets.map(a=>`
+          <div class="cell" onclick="openWallet('${a.sym}')">
+            <div class="row">
+              <div class="token" style="background:color-mix(in oklab, var(--accent) 14%, transparent)">${a.sym[0]}</div>
+              <div><b>${a.sym}</b><div class="small muted">${a.name} · ${a.amt} ${a.sym}</div></div>
+            </div>
+            <b>$${fmt(a.usd)}</b>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderActivity(){
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Activity</div>
+      <div class="list" style="margin-top:10px">
+        ${state.activity.map(it=>activityCell(it)).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderSettings(){
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Настройки</div>
+      <div class="list" style="margin-top:10px">
+        <div class="cell">
+          <div class="row"><div class="token">🌓</div><div><b>Тема</b><div class="small muted">Авто / Свет / Тьма</div></div></div>
+          <span class="pill">${pref.theme==='auto'?'Авто':(app.dataset.theme==='dark'?'Тьма':'Свет')}</span>
+        </div>
+        <div class="cell" onclick="setPin()">
+          <div class="row"><div class="token">🔒</div><div><b>ПИН-код</b><div class="small muted">${pref.pinSet?'Задан':'Не задан'}</div></div></div>
+          <span class="pill">Изменить</span>
+        </div>
+        <div class="cell" onclick="openNotifications()">
+          <div class="row"><div class="token">🔔</div><div><b>Уведомления</b><div class="small muted">Поступления и изменения баланса</div></div></div>
+          <span class="pill">Настроить</span>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:12px">Бот-команды: /balance · /send @user 10 USDT · /deposit</div>
+    </section>
+  `;
+}
+
+function activityCell(it){
+  return `
+    <div class="cell">
+      <div class="row">
+        <div class="token" style="background:color-mix(in oklab, var(--accent) 14%, transparent)">${(it.sym||'?')[0]}</div>
+        <div>
+          <div><b>${it.t}</b> · ${it.sym}</div>
+          <div class="small muted">${it.time}</div>
+        </div>
+      </div>
+      <div class="row" style="gap:8px"><b>${it.amt}</b><span class="small muted">${it.note||''}</span></div>
+    </div>
+  `;
+}
+
+/* ===== Flows ===== */
+function openWallet(sym){
+  const a = state.assets.find(x=>x.sym===sym);
+  view.innerHTML = `
+    <section class="card">
+      <div class="row between">
+        <div class="row">
+          <div class="token" style="background:color-mix(in oklab, var(--accent) 14%, transparent)">${a.sym[0]}</div>
+          <div><div class="h2">${a.sym} · ${a.name}</div><div class="small muted">${a.amt} ${a.sym}</div></div>
+        </div>
+        <div class="h2">$${fmt(a.usd)}</div>
+      </div>
+      <canvas id="chart" width="600" height="220" style="margin-top:12px"></canvas>
+      <div class="row" style="gap:10px; margin-top:14px">
+        <button class="btn primary" onclick="openSendFlow('${a.sym}')">Отправить</button>
+        <button class="btn" onclick="openReceiveFlow('${a.sym}')">Получить</button>
+      </div>
+      <div style="margin-top:16px" class="muted">Activity</div>
+      <div class="list" style="margin-top:8px">
+        ${state.activity.filter(x=>x.sym.includes(a.sym)).map(activityCell).join('') || '<div class="small muted">Нет операций</div>'}
+      </div>
+    </section>
+  `;
+  drawChart();
+}
+
+function openSendFlow(sym='USDT'){
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Отправить</div>
+      <div class="stack" style="margin-top:8px">
+        <div><label>Актив</label><select id="sendAsset">${state.assets.map(a=>`<option ${a.sym===sym?'selected':''}>${a.sym}</option>`).join('')}</select></div>
+        <div><label>Получатель (@username или адрес)</label><input id="sendTo" placeholder="@username или адрес"/></div>
+        <div class="grid2">
+          <div><label>Сумма</label><input id="sendAmt" placeholder="0.00" inputmode="decimal"/></div>
+          <div><label>Комиссия</label><input value="≈ 0.20" disabled/></div>
+        </div>
+        <button class="btn primary" onclick="confirmSend()">Продолжить</button>
+      </div>
+      <div class="hint">Сеть выбирается по активу (демо).</div>
+    </section>
+  `;
+}
+function confirmSend(){
+  const asset=document.getElementById('sendAsset').value;
+  const to=(document.getElementById('sendTo').value||'').trim();
+  const amt=parseFloat(document.getElementById('sendAmt').value||'0');
+  if(!to||!(amt>0)){alert('Укажи получателя и сумму');return;}
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Подтверждение</div>
+      <div class="list" style="margin-top:10px">
+        <div class="cell"><b>Актив</b><span>${asset}</span></div>
+        <div class="cell"><b>Получатель</b><span>${escapeHtml(to)}</span></div>
+        <div class="cell"><b>Сумма</b><span>${amt} ${asset}</span></div>
+      </div>
+      <div class="row" style="gap:10px; margin-top:12px">
+        <button class="btn" onclick="openSendFlow('${asset}')">Назад</button>
+        <button class="btn primary" onclick="doSend('${asset}','${encodeURIComponent(to)}',${amt})">Подтвердить</button>
+      </div>
+    </section>
+  `;
+}
+function doSend(asset,toEnc,amt){
+  alert(`Отправлено ${amt} ${asset} → ${decodeURIComponent(toEnc)}`);
+  state.activity.unshift({id:'A'+Math.floor(Math.random()*10000), t:'Send', sym:asset, amt:'-'+amt, time:'Сейчас'});
+  navTo('activity');
+}
+
+function openReceiveFlow(sym='BTC'){
+  const addr = state.addresses[sym]||'—';
+  view.innerHTML = `
+    <section class="card">
+      <div class="h2">Получить ${sym}</div>
+      <div style="height:180px; border:1px dashed var(--border); border-radius:16px; display:grid; place-items:center; margin:10px 0; font-family:var(--mono)">
+        QR ${sym}
+      </div>
+      <label>Адрес ${sym}</label>
+      <input value="${addr}" readonly onclick="this.select()"/>
+      <div class="row" style="gap:10px; margin-top:10px">
+        <button class="btn" onclick="copyText('${addr}')">Скопировать</button>
+        <button class="btn ghost" onclick="navTo('wallets')">Готово</button>
+      </div>
+    </section>
+  `;
+}
+
+function setPin(){
+  const pin=prompt('Задай 4-значный ПИН (демо):');
+  if(!pin||!/^\d{4}$/.test(pin)){alert('Нужно 4 цифры');return;}
+  pref.pinSet=true; alert('ПИН установлен (демо)'); renderSettings();
+}
+function openNotifications(){ alert('Настройки уведомлений (демо)'); }
+function openKyc(){ alert('Экран KYC (демо)'); }
+
+/* ===== Utilities ===== */
+function navTo(tab){ navButtons.forEach(x=>x.removeAttribute('aria-current')); navButtons.find(x=>x.dataset.tab===tab)?.setAttribute('aria-current','page'); pref.tab=tab; render(); }
+function fmt(n){ return n.toLocaleString('en-US',{maximumFractionDigits:2}); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m])); }
+function copyText(t){ navigator.clipboard?.writeText(t); alert('Скопировано'); }
+
+/* Simple smooth chart in accent color for readability */
+function drawChart(){
+  const c=document.getElementById('chart'); if(!c) return;
+  const ctx=c.getContext('2d'); const w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  // grid
+  ctx.strokeStyle=getComputedStyle(app).getPropertyValue('--border'); ctx.lineWidth=1;
+  for(let i=1;i<5;i++){ ctx.beginPath(); ctx.moveTo(16,i*h/5); ctx.lineTo(w-16,i*h/5); ctx.stroke(); }
+  // line
+  const accent=getComputedStyle(app).getPropertyValue('--accent').trim();
+  const pts=[0,10,25,40,30,55,50,70,60,85,75,95].map((x,i)=>({x:16+i*(w-32)/11, y: h-20- (Math.sin(i/2)+1)*0.35*(h-60)}));
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++){ const p=pts[i-1], q=pts[i]; const cx=(p.x+q.x)/2; ctx.quadraticCurveTo(cx,p.y,q.x,q.y); }
+  ctx.strokeStyle=accent; ctx.lineWidth=3; ctx.stroke();
+  // fill
+  const grad=ctx.createLinearGradient(0,40,0,h-20);
+  const a = getComputedStyle(app).getPropertyValue('data-theme')==='dark'? .18:.14;
+  grad.addColorStop(0, hexWithAlpha(accent, .20));
+  grad.addColorStop(1, hexWithAlpha(accent, 0.00));
+  ctx.lineTo(w-16,h-20); ctx.lineTo(16,h-20); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  // dot
+  const p=pts[6]; ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2); ctx.fillStyle=accent; ctx.fill();
+}
+function hexWithAlpha(hex,alpha){
+  const h=hex.replace('#',''); const bigint=parseInt(h.length===3?[...h].map(x=>x+x).join(''):h,16);
+  const r=(bigint>>16)&255, g=(bigint>>8)&255, b=bigint&255; return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/* Boot + theme controls */
+const tAuto=document.getElementById('tAuto'), tLight=document.getElementById('tLight'), tDark=document.getElementById('tDark');
+[tAuto,tLight,tDark].forEach(b=>b.addEventListener('click',()=>applyTheme(b===tAuto?'auto':b===tLight?'light':'dark')));
+if(tg){ tg.expand?.(); applyTheme('auto'); } else { applyTheme('auto'); }
+render();
+</script>
+</body>
+</html>
